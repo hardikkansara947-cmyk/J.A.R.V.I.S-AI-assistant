@@ -1,0 +1,239 @@
+import threading
+
+from jarvis_startup import JarvisStartup
+
+
+class JarvisBridge:
+
+    def __init__(
+        self,
+        on_startup_status=None
+    ):
+
+        self.processing = False
+
+        self.startup = JarvisStartup(
+            on_status=on_startup_status
+        )
+
+        self.ready = False
+
+    # ========================================================
+    # START FULL JARVIS
+    # ========================================================
+
+    def startup_system(self):
+
+        try:
+
+            self.startup.start()
+
+            self.ready = True
+
+            return True
+
+        except Exception as e:
+
+            print(
+                f"❌ JARVIS startup failed: {e}"
+            )
+
+            self.ready = False
+
+            self.startup.shutdown()
+
+            return False
+
+    # ========================================================
+    # TEXT COMMAND
+    # ========================================================
+
+    def process_text(
+        self,
+        text,
+        on_state=None,
+        on_reply=None
+    ):
+
+        if not self.ready:
+
+            return
+
+        if self.processing:
+
+            return
+
+        text = text.strip()
+
+        if not text:
+
+            return
+
+        self.processing = True
+
+        def worker():
+
+            try:
+
+                from voice_jarvis import (
+                    process_user_command,
+                    speak
+                )
+
+                if on_state:
+
+                    on_state("THINKING")
+
+                reply = process_user_command(
+                    text
+                )
+
+                if on_state:
+
+                    on_state("SPEAKING")
+
+                if on_reply:
+
+                    on_reply(reply)
+
+                speak(reply)
+
+                if on_state:
+
+                    on_state("STANDBY")
+
+            except Exception as e:
+
+                print(
+                    f"❌ Text bridge error: {e}"
+                )
+
+                error_message = (
+                    "I encountered an error "
+                    "while processing that."
+                )
+
+                if on_reply:
+
+                    on_reply(error_message)
+
+                if on_state:
+
+                    on_state("STANDBY")
+
+            finally:
+
+                self.processing = False
+
+        threading.Thread(
+            target=worker,
+            daemon=True
+        ).start()
+
+    # ========================================================
+    # VOICE COMMAND
+    # ========================================================
+
+    def listen_once(
+        self,
+        on_state=None,
+        on_text=None,
+        on_reply=None
+    ):
+
+        if not self.ready:
+
+            return
+
+        if self.processing:
+
+            return
+
+        self.processing = True
+
+        def worker():
+
+            try:
+
+                from voice_jarvis import (
+                    record_until_silence,
+                    process_user_command,
+                    speak
+                )
+
+                if on_state:
+
+                    on_state("LISTENING")
+
+                text = record_until_silence()
+
+                if not text:
+
+                    if on_state:
+
+                        on_state("STANDBY")
+
+                    return
+
+                if on_text:
+
+                    on_text(text)
+
+                if on_state:
+
+                    on_state("THINKING")
+
+                reply = process_user_command(
+                    text
+                )
+
+                if on_state:
+
+                    on_state("SPEAKING")
+
+                if on_reply:
+
+                    on_reply(reply)
+
+                speak(reply)
+
+                if on_state:
+
+                    on_state("STANDBY")
+
+            except Exception as e:
+
+                print(
+                    f"❌ Voice bridge error: {e}"
+                )
+
+                error_message = (
+                    "I encountered an error "
+                    "while processing that."
+                )
+
+                if on_reply:
+
+                    on_reply(error_message)
+
+                if on_state:
+
+                    on_state("STANDBY")
+
+            finally:
+
+                self.processing = False
+
+        threading.Thread(
+            target=worker,
+            daemon=True
+        ).start()
+
+    # ========================================================
+    # SHUTDOWN
+    # ========================================================
+
+    def shutdown(self):
+
+        self.startup.shutdown()
+        self.ready = False
