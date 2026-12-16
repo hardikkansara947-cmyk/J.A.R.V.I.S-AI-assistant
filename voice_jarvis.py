@@ -2,8 +2,11 @@ import sounddevice as sd
 import numpy as np
 import requests
 import subprocess
+import sys
 import queue
 import threading
+import os
+from pathlib import Path
 
 from faster_whisper import WhisperModel
 from openwakeword.model import Model
@@ -19,7 +22,7 @@ from tools.android_wifi import start_android_connection
 MIC_SAMPLE_RATE = 48000
 SAMPLE_RATE = 16000
 
-MIC_DEVICE = 8
+MIC_DEVICE = int(os.getenv("JARVIS_MIC_DEVICE", "8"))
 BLOCK_SIZE = 4800
 
 START_THRESHOLD = 0.008
@@ -42,14 +45,28 @@ LLM_URL = (
     "http://127.0.0.1:8080/v1/chat/completions"
 )
 
-PIPER_MODEL = (
-    "/home/hardik/jarvis/"
-    "voices/en_US-lessac-medium.onnx"
-)
+PROJECT_ROOT = Path(__file__).resolve().parent
 
-OUTPUT_WAV = (
-    "/home/hardik/jarvis/"
-    "jarvis_reply.wav"
+# Read the same Piper model configuration as the startup manager.
+import json
+
+try:
+    _setup_config = json.loads(
+        (PROJECT_ROOT / ".jarvis_setup.json").read_text(encoding="utf-8")
+    )
+except (OSError, json.JSONDecodeError):
+    _setup_config = {}
+
+PIPER_MODEL = os.getenv(
+    "JARVIS_PIPER_MODEL",
+    _setup_config.get(
+        "piper_model",
+        str(PROJECT_ROOT / "voices" / "en_US-lessac-medium.onnx"),
+    ),
+)
+OUTPUT_WAV = os.getenv(
+    "JARVIS_OUTPUT_WAV",
+    str(PROJECT_ROOT / "jarvis_reply.wav")
 )
 
 
@@ -308,7 +325,7 @@ def speak(text):
 
         subprocess.run(
             [
-                "python3",
+                sys.executable,
                 "-m",
                 "piper",
                 "-m",

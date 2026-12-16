@@ -22,7 +22,7 @@ class Particle:
         self.bright = random.random()
 
 
-class JarvisV17:
+class JarvisPlasma:
     STATE_MODE = {
         "STANDBY": "idle",
         "LISTENING": "listen",
@@ -53,7 +53,7 @@ class JarvisV17:
 
     def __init__(self, root):
         self.root = root
-        root.title("JARVIS")
+        root.title("J.A.R.V.I.S • PLASMA EDITION")
         root.configure(bg="#000106")
         try:
             root.state("zoomed")
@@ -381,7 +381,14 @@ class JarvisV17:
                 outline=(65, 205, 245, int(28 + 35*beat)),
                 width=2)
 
-        glow = glow.filter(ImageFilter.GaussianBlur(7))
+        # Blur the glow at a reduced resolution. Full-screen GaussianBlur
+        # every frame is very expensive and was causing the Tkinter callback
+        # to stall when the window is large.
+        gw = max(320, w // 4)
+        gh = max(180, h // 4)
+        small_glow = glow.resize((gw, gh), Image.Resampling.BILINEAR)
+        small_glow = small_glow.filter(ImageFilter.GaussianBlur(3))
+        glow = small_glow.resize((w, h), Image.Resampling.BILINEAR)
         base = Image.alpha_composite(base, glow)
 
         photo = ImageTk.PhotoImage(base)
@@ -395,7 +402,7 @@ class JarvisV17:
         self.render(time.perf_counter() - self.t0)
         self.pulse *= .925
         self.state_burst *= .90
-        self.root.after(22, self.animate)
+        self.root.after(28, self.animate)
 
     def close(self):
         self.running = False
@@ -409,11 +416,32 @@ class JarvisV17:
             pass
 
 
-def main():
+def _launch_plasma():
     root = tk.Tk()
-    app = JarvisV17(root)
+    app = JarvisPlasma(root)
     root.protocol("WM_DELETE_WINDOW", app.close)
     root.mainloop()
+
+
+def main():
+    # First launch: show the installer as a native part of the application.
+    # Once setup is marked complete, subsequent launches go straight to Plasma.
+    try:
+        import json
+        from pathlib import Path
+        config_path = Path(__file__).resolve().parents[1] / ".jarvis_setup.json"
+        config = json.loads(config_path.read_text()) if config_path.is_file() else {}
+    except Exception:
+        config = {}
+
+    if config.get("setup_complete"):
+        _launch_plasma()
+        return
+
+    from jarvis_installer_ui import run_first_run_setup
+    setup_root = tk.Tk()
+    run_first_run_setup(setup_root, _launch_plasma)
+    setup_root.mainloop()
 
 
 if __name__ == "__main__":

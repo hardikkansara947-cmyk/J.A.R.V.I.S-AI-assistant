@@ -1,0 +1,8 @@
+Pillow
+requests
+numpy
+sounddevice
+faster-whisper
+openwakeword
+onnxruntime
+piper-tts

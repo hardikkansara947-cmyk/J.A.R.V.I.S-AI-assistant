@@ -32,11 +32,11 @@ JARVIS aims to bring together a futuristic animated plasma interface, local AI, 
 
 ## 📁 Project Structure
 
-The project is being developed in stages. Existing V17 components are being preserved while V18 is developed.
+The project is being developed in stages. Existing previous build components are being preserved while current J.A.R.V.I.S build is developed.
 
 ```text
 JARVIS/
-├── jarvis_v18_first_build/
+├── jarvis_core/
 ├── tools/
 ├── voices/
 ├── README.md
@@ -48,8 +48,8 @@ JARVIS/
 ## 🚀 Development Roadmap
 
 - [x] Initial plasma sphere renderer
-- [x] Initial V18 prototype files
-- [ ] Integrate the plasma interface with the V18 AI bridge
+- [x] Initial current J.A.R.V.I.S build prototype files
+- [ ] Integrate the plasma interface with the current J.A.R.V.I.S build AI bridge
 - [ ] Connect local Qwen AI
 - [ ] Integrate voice interaction
 - [ ] Add wake-word activation
